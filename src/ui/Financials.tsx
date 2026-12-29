@@ -34,6 +34,13 @@ function Plot({ years, metric, selected, select }: { metric: Metric } & Selectio
   const { ticks, position } = scale(values)
   const zero = position(0)
   const title = metric === 'profit' ? 'Profit' : 'Revenue'
+  if (!years.some((y) => y.financials?.[metric] != null))
+    return (
+      <div className="no-data">
+        <h3>{title} unavailable</h3>
+        <p>No usable {metric} figures for these years.</p>
+      </div>
+    )
   return (
     <div className={'plot ' + metric}>
       <h3>{title} (₹ lakh)</h3>
@@ -46,7 +53,9 @@ function Plot({ years, metric, selected, select }: { metric: Metric } & Selectio
             className={t === 0 ? 'grid zero' : 'grid'}
           >
             <span>
-              {Number(t.toPrecision(5)).toLocaleString('en-IN', { maximumFractionDigits: 6 })}
+              {Math.abs(t) >= 10000 || (Math.abs(t) > 0 && Math.abs(t) < 0.01)
+                ? t.toExponential(1)
+                : Number(t.toPrecision(5)).toLocaleString('en-IN', { maximumFractionDigits: 6 })}
             </span>
           </div>
         ))}
@@ -63,6 +72,8 @@ function Plot({ years, metric, selected, select }: { metric: Metric } & Selectio
             : Math.abs(value) > 0 && Math.abs(value) < 0.01
               ? exact(raw)
               : lakhs(raw)
+          const tag = tooltip.length > 10 ? value.toExponential(2) : tooltip
+          const tick = '’' + y.label.slice(-2)
           return (
             <button
               key={y.year}
@@ -71,7 +82,17 @@ function Plot({ years, metric, selected, select }: { metric: Metric } & Selectio
               aria-pressed={active}
               onClick={() => select(y.year)}
               aria-label={
-                'FY ' + y.label + ' ' + title + ' ' + exact(raw) + (flag ? ', check unit' : '')
+                'FY ' +
+                y.label +
+                ' ' +
+                title +
+                ' ' +
+                exact(raw) +
+                (flag ? ', check unit' : '') +
+                ' · ' +
+                tag +
+                ' ' +
+                tick
               }
               title={'FY ' + y.label + ' · ' + exact(raw)}
             >
@@ -96,9 +117,9 @@ function Plot({ years, metric, selected, select }: { metric: Metric } & Selectio
                 className="callout"
                 style={{ bottom: 'calc(' + top + '% + ' + (flag ? 32 : 10) + 'px)' }}
               >
-                {tooltip}
+                {tag}
               </span>
-              <span className="tick">’{y.label.slice(-2)}</span>
+              <span className="tick">{tick}</span>
             </button>
           )
         })}
@@ -109,8 +130,8 @@ function Plot({ years, metric, selected, select }: { metric: Metric } & Selectio
 
 function Table({ years, selected, select }: Selection) {
   return (
-    <div className="tablebox">
-      <table>
+    <div className="tablebox" role="region" aria-label="Scrollable financial history" tabIndex={0}>
+      <table aria-label="Financial figures by year">
         <thead>
           <tr>
             <th>FY</th>
@@ -160,7 +181,7 @@ export function Financials(props: Selection & { quality: (year?: number) => void
   const { years, selected, quality } = props
   const flagged = years.filter((y) => y.financials?.unitReview)
   const issue = flagged.find((y) => y.year === selected) ?? flagged[0]
-  const gaps = years.filter((y) => !y.financials)
+  const gaps = years.filter((y) => y.financials?.revenue == null || y.financials.profit == null)
   const index = years.findIndex((y) => y.year === selected)
   const start = Math.max(0, Math.min(index - 4, years.length - 9))
   const shown = years.slice(start, start + 9)
@@ -205,8 +226,12 @@ export function Financials(props: Selection & { quality: (year?: number) => void
           <span>
             <i className="hatch" />
             {gaps.length === 1
-              ? 'FY ' + gaps[0]!.label + ' · No accounts'
-              : 'Accounts unavailable for ' + gaps.length + ' years'}
+              ? 'FY ' +
+                gaps[0]!.label +
+                (gaps[0]!.filings.some((item) => item.form === 'Accounts')
+                  ? ' · Missing figures'
+                  : ' · No accounts')
+              : 'Incomplete figures for ' + gaps.length + ' years'}
           </span>
         )}
         {issue && (

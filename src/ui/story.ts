@@ -12,7 +12,9 @@ export const date = (iso: string) =>
   })
 const number = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 })
 export const format = (value: number) => number.format(value).replace('-', '−')
-export const lakhs = (value?: number | null) => (value == null ? '—' : format(value / 100000))
+const lakhNumber = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 5 })
+export const lakhs = (value?: number | null) =>
+  value == null ? '—' : lakhNumber.format(value / 100000).replace('-', '−')
 export function money(value?: number | null, full = false) {
   if (value == null) return '—'
   const magnitude = Math.abs(value)
@@ -69,6 +71,10 @@ export function titleFor(
   const shares = events.find((d) => d.kind === 'shares')
   if (shares) return money(shares.raised, true) + ' raised'
   const changes = events.filter((d) => d.kind === 'director').map((d) => d.name + ' ' + d.action)
+  if (changes.length > 2 || changes.some((change) => change.length > 70))
+    return (
+      format(changes.length) + (changes.length === 1 ? ' director change' : ' director changes')
+    )
   if (changes.length) return changes.join(', ')
   if (f?.profit != null) {
     if (f.profit < 0) return money(-f.profit, true) + ' loss'
@@ -77,7 +83,11 @@ export function titleFor(
     if (y.year === firstProfit) return 'First reported profit'
   }
   if (f?.revenue != null) return 'Revenue reached ' + money(f.revenue, true)
-  return y.filings[0]?.form ?? 'No filings available'
+  if (y.filings.some((item) => item.details.kind === 'accounts') && !f)
+    return 'Conflicting accounts'
+  if (f) return 'Accounts filed'
+  const form = y.filings[0]?.form
+  return form && form.length > 80 ? 'Other filing' : (form ?? 'No filings available')
 }
 
 export function headlines(years: StoryYear[]) {

@@ -1,5 +1,28 @@
 import { test, expect } from '@playwright/test'
 
+test.describe('touch navigation', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 375, height: 812 } })
+  test('selection survives taps, rotation and the desktop breakpoint', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('button', { name: /FY 2023–24 Revenue/ }).tap()
+    await page.locator('nav').getByText('Timeline').tap()
+    await expect(page.locator('#detail-2023')).toBeInViewport()
+    await page.getByText('View filing S1239').tap()
+    await expect(page.locator('dialog pre')).toContainText('8.91')
+    await page.getByRole('button', { name: 'Close' }).tap()
+    for (const width of [812, 940, 941, 1280, 375]) {
+      await page.setViewportSize({ width, height: width === 812 ? 375 : 812 })
+      await expect(page.locator('.profit [aria-pressed=true]')).toHaveAccessibleName(/2023–24/)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    }
+    await page.locator('nav').getByText('Financials').tap()
+    await page.getByRole('button', { name: 'Table', exact: true }).tap()
+    await expect(page.locator('.chosen')).toContainText('8.91')
+    await page.locator('nav').getByText('Data quality').tap()
+    await expect(page.locator('.finding')).toHaveCount(7)
+  })
+})
+
 for (const width of [320, 390, 768, 1024, 1374]) {
   test('company story at ' + width, async ({ page }, testInfo) => {
     const errors: string[] = []
@@ -38,7 +61,10 @@ for (const width of [320, 390, 768, 1024, 1374]) {
     await expect(page.locator('.finding')).toHaveCount(7)
     await expect(page.locator('.comparison')).toBeVisible()
     expect(await page.locator('dialog').evaluate((d) => d.scrollWidth <= d.clientWidth)).toBe(true)
-    await page.screenshot({ path: testInfo.outputPath('quality-' + width + '.png') })
+    await page.screenshot({
+      path: testInfo.outputPath('quality-' + width + '.png'),
+      animations: 'disabled',
+    })
     await page.getByText('Duplicate filing', { exact: false }).first().click()
     await page.getByText('Source row 8').click()
     await expect(page.locator('dialog')).toContainText('214.7')

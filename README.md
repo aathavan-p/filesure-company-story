@@ -17,7 +17,7 @@ Open the local URL Vite prints. Run `npm run check` for ESLint, Vitest, strict T
 
 ## How a filing becomes part of the story
 
-The app bundles [the original JSON](src/data/filings.json) as text so malformed JSON can be handled explicitly. No network services or credentials are needed. The [audit](docs/data-audit.md) lists expected values and the original filing IDs.
+Vite emits [the original JSON](src/data/filings.json) as a separate static asset. The page loads it from the same site and parses it as text. A failed request can be retried, and unreadable JSON, missing fields and empty lists get distinct messages. No API credentials are needed. The [audit](docs/data-audit.md) lists expected values and the original filing IDs.
 
 1. [Parse and group](src/domain/processFilings.ts). The entry points accept JSON text or an unknown value. The result distinguishes invalid documents, empty lists, entirely unusable lists and usable data with possible warnings.
 2. [Normalize](src/domain/normalize.ts). Validate rows independently with Zod. Compare rows after normalizing dates, keep source positions starting at 1 and withhold conflicting IDs. Convert supported units into whole rupees. Unsafe, fractional-rupee or unavailable amounts yield null. Financial statements and returns use their explicit period. Other events use the April–March year containing the filing date.
@@ -32,4 +32,12 @@ React owns one selected financial year. Copy link retains the year as a URL frag
 
 The charts use native buttons and CSS with independent zero-based scales, negative bars and hatched gaps. Keyboard users can select a year with Enter or Space. The table offers an alternative view. For longer histories a year selector moves a nine-year chart window. The full table and timeline remain available.
 
-Run `npm run build` followed by `npm run e2e`. Playwright uses installed Edge on Windows. Elsewhere install Chromium with `npx playwright install chromium`. The tests exercise the local production preview on port 4173 at 320, 390, 768, 1024 and 1374 pixels. Browser tests run separately from the pipeline checks.
+Run `npm run build` followed by `npm run e2e`. Playwright uses installed Edge on Windows. Elsewhere install Chromium with `npx playwright install chromium`. Tests run against the local production preview on port 4173. GitHub Actions runs both suites on pushes and pull requests.
+
+### Testing difficult inputs
+
+[Browser scenarios](e2e/edge-cases.spec.ts) intercept only the local filings response. The original dataset stays unchanged. The tests check that a failed request can recover, inspect unusable rows and compare zero, missing and negative figures. See the [empty state](docs/screenshots/empty.png) and [malformed JSON state](docs/screenshots/invalid.png).
+
+Long names can be expanded. Histories longer than 12 years have a timeline range selector. Large lists of filings, findings and source rows use page selectors so a single year with 10,000 events stays navigable. The application still downloads and processes the full JSON in memory.
+
+The suite checks the main page at 320, 390, 768, 1024 and 1374 pixels and simulates touch and rotation across the layout breakpoint. It exercises 100 years of history, 500 duplicate rows and 10,000 events at both 320 and 1374 pixels. Automated axe checks cover the chart, table and quality drawer using WCAG 2.0 and 2.1 A and AA tags. These checks have limited coverage of real devices and assistive technologies.
