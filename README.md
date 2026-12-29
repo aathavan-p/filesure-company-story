@@ -2,6 +2,12 @@
 
 [Open the live company story](https://filesure-company-story-sn56.vercel.app/) · [View the public repository](https://github.com/aathavan-p/filesure-company-story)
 
+## AI conversation
+
+[Read the Codex conversation](ai-chats/codex.md). The [exporter](scripts/export-codex.mjs) reads completed user and assistant messages directly from the original Codex desktop session. It preserves message text, including progress updates, and links to the original generated images. It adds speaker labels and UTC timestamps. Internal application records and raw tool logs are excluded.
+
+On the original machine, run `node scripts/export-codex.mjs` to refresh the snapshot after further work. Run `node scripts/export-codex.mjs --check` to compare it with the session. The exporter never pushes changes.
+
 A financial history for a fictional Indian packaging company. Select a year in either chart, the financial table or the timeline to see the corresponding filings. The data quality drawer explains each decision and links to the original input rows.
 
 See the rendered [desktop page](docs/screenshots/desktop.png), [phone layout](docs/screenshots/mobile.png) and [data quality drawer](docs/screenshots/quality.png). The approved [desktop](docs/design/desktop-v2.png) and [mobile](docs/design/mobile-v2.png) mockups are preserved separately.
