@@ -1,0 +1,305 @@
+@media (max-width: 1080px) {
+  .notice {
+    flex-wrap: wrap;
+  }
+  .notice span {
+    flex: 1 0 80%;
+  }
+  .legend {
+    gap: 12px;
+  }
+  .event-text .badge {
+    margin: 4px 0 0 4px;
+  }
+}
+@media (max-width: 940px) {
+  .wrap {
+    max-width: 760px;
+  }
+  .summary {
+    grid-template-columns: 1fr;
+    margin: 0;
+    gap: 14px;
+  }
+  .metrics {
+    border-left: none;
+    border-top: 1px solid #bfd4ce;
+    padding: 12px 0 0;
+  }
+  .metrics strong {
+    font-size: 16px;
+  }
+  dl {
+    justify-content: initial;
+  }
+  dl div {
+    flex: 1;
+  }
+  dl div + div {
+    padding-left: 5%;
+  }
+  .columns {
+    display: block;
+    margin-top: 20px;
+  }
+  nav {
+    display: flex;
+    position: sticky;
+    top: 0;
+    background: #fff;
+    z-index: 10;
+    border-bottom: 1px solid var(--line);
+    margin: 8px 0 0;
+    justify-content: space-around;
+  }
+  nav button {
+    font-size: 15px;
+    font-weight: 620;
+    min-height: 46px;
+    flex: 1;
+    color: var(--teal);
+  }
+  nav button:hover,
+  nav button:active {
+    background: var(--mint);
+  }
+  #timeline {
+    margin-top: 26px;
+    --year: 110px;
+  }
+  #financials,
+  #timeline {
+    scroll-margin-top: 60px;
+  }
+  .event {
+    font-size: 17px;
+  }
+  .detail {
+    font-size: 16px;
+  }
+  .bars {
+    height: 185px;
+    font-size: 15px;
+  }
+  .notice {
+    flex-wrap: nowrap;
+  }
+  .notice span {
+    flex: 1;
+  }
+  .identity img {
+    width: 31%;
+  }
+  .identity p {
+    font-size: 14px;
+  }
+  .identity {
+    padding: 18px 0;
+  }
+  .sample {
+    display: none;
+  }
+  .copy {
+    margin-left: auto;
+  }
+  h2 {
+    font-size: 26px;
+  }
+}
+@media (max-width: 600px) {
+  :root {
+    --gutter: 4.1vw;
+  }
+  .top header {
+    gap: 12px;
+    min-height: 49px;
+    font-size: 14px;
+  }
+  .brand {
+    font-size: 22px;
+    gap: 4px;
+  }
+  .product {
+    padding-left: 12px;
+    font-size: 13px;
+  }
+  .copy {
+    font-size: 13px;
+    gap: 5px;
+    padding: 7px 10px;
+  }
+  .identity {
+    gap: 0;
+    position: relative;
+    padding: 17px 0;
+  }
+  .identity div {
+    width: 100%;
+  }
+  h1 {
+    font-size: clamp(20px, 5.5vw, 28px);
+    max-width: 69%;
+  }
+  .identity img {
+    position: absolute;
+    right: -2.5%;
+    top: 16%;
+    width: 36%;
+  }
+  .identity p {
+    margin-top: 10px;
+    font-size: clamp(12px, 3.35vw, 15px);
+  }
+  .identity p span {
+    margin: 0 3px;
+  }
+  .summary {
+    padding: 14px 4vw;
+    margin: 0 -1.2vw;
+    gap: 11px;
+    border-radius: 10px;
+  }
+  .summary h2 {
+    font-size: clamp(26px, 7.65vw, 42px);
+  }
+  .summary p {
+    margin-top: 6px;
+    font-size: clamp(13px, 3.35vw, 16px);
+  }
+  .metrics {
+    padding-top: 10px;
+  }
+  .metrics strong,
+  dt {
+    font-size: clamp(13px, 3.6vw, 16px);
+  }
+  dl {
+    gap: 7px;
+    margin-top: 8px;
+  }
+  dl div {
+    flex: auto;
+  }
+  dl div + div {
+    padding-left: 3.6vw;
+  }
+  dd {
+    margin-top: 3px;
+    font-size: clamp(18px, 5.5vw, 26px);
+  }
+  nav button {
+    font-size: clamp(13px, 3.6vw, 16px);
+  }
+  h2 {
+    font-size: clamp(18px, 5.25vw, 26px);
+  }
+  .switch {
+    font-size: clamp(12px, 3.45vw, 15px);
+  }
+  .switch button {
+    padding: 7px 2.4vw;
+  }
+  .bars {
+    font-size: clamp(11px, 3.15vw, 15px);
+    height: clamp(130px, 36vw, 170px);
+    margin-top: 27px;
+    margin-left: 3.45em;
+  }
+  .grid span {
+    right: calc(100% + 7px);
+  }
+  h3 {
+    font-size: clamp(15px, 4.1vw, 18px);
+  }
+  .plot {
+    margin-top: 14px;
+    padding-bottom: 22px;
+  }
+  .plot + .plot {
+    margin-top: 21px;
+  }
+  .legend {
+    gap: 10px 14px;
+    margin: 17px 0 12px;
+    font-size: clamp(11px, 3vw, 14px);
+  }
+  .legend span {
+    gap: 6px;
+  }
+  .legend i {
+    width: 16px;
+    height: 16px;
+  }
+  .notice {
+    padding: 10px;
+    gap: 7px;
+    font-size: clamp(12px, 3.2vw, 14px);
+  }
+  .notice button {
+    gap: 1px;
+  }
+  .tablebox table {
+    font-size: clamp(12px, 3.4vw, 15px);
+  }
+  td,
+  th {
+    padding: 13px 3px;
+  }
+  #timeline {
+    --year: clamp(76px, 21.6vw, 105px);
+    --indent: 6vw;
+  }
+  #timeline h2 {
+    font-size: clamp(23px, 6vw, 28px);
+  }
+  ol {
+    margin: 11px 0 0 7px;
+  }
+  .event {
+    font-size: clamp(14px, 3.9vw, 18px);
+    min-height: 50px;
+  }
+  .event strong {
+    font-size: 1.12em;
+  }
+  .event:before {
+    width: 11px;
+    height: 11px;
+    left: calc(-1 * var(--indent) - 7.5px);
+  }
+  .detail {
+    font-size: clamp(13px, 3.6vw, 16px);
+  }
+  .badge {
+    font-size: 0.83em;
+  }
+  footer {
+    font-size: 12px;
+  }
+}
+@media (max-width: 370px) {
+  .product {
+    display: none;
+  }
+  .notice {
+    flex-wrap: wrap;
+  }
+  .notice span {
+    flex-basis: 82%;
+  }
+  .legend {
+    gap: 8px;
+  }
+  .summary h2 {
+    font-size: 7.35vw;
+  }
+  .section-head {
+    flex-wrap: wrap;
+  }
+  .event-text .badge {
+    margin-left: 0;
+  }
+  dl div + div {
+    padding-left: 2vw;
+  }
+}

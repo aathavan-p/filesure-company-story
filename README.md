@@ -1,6 +1,8 @@
 # FileSure Company Story
 
-A financial history for a fictional Indian packaging company. This milestone includes the data pipeline and a React inspection page for checking the evidence. [Desktop](docs/design/desktop-v2.png) and [mobile](docs/design/mobile-v2.png) show the selected design for the next stage.
+A financial history for a fictional Indian packaging company. Select a year in either chart, the financial table or the timeline to see the corresponding filings. The data quality drawer explains each decision and links to the original input rows.
+
+See the rendered [desktop page](docs/screenshots/desktop.png), [phone layout](docs/screenshots/mobile.png) and [data quality drawer](docs/screenshots/quality.png). The approved [desktop](docs/design/desktop-v2.png) and [mobile](docs/design/mobile-v2.png) mockups are preserved separately.
 
 ## Run locally
 
@@ -24,6 +26,10 @@ The app bundles [the original JSON](src/data/filings.json) as text so malformed 
 
 [Pipeline tests](tests/pipeline.test.ts) cover the supplied figures, shuffled inputs, invalid and conflicting records, gaps, losses, suspicious units and 10,000 events. The large-input test measures pipeline behavior only.
 
-## Next interface milestone
+## Interface and browser checks
 
-Use the chart-first design with shared year selection, a filing-quality panel and sticky mobile navigation. The current inspection page is an intermediate view.
+React owns one selected financial year. Copy link retains the year as a URL fragment, for example `#fy-2021` for FY 2021–22. The summary always describes the latest period. On narrow screens the sticky navigation jumps to the charts or selected timeline entry and opens the data quality drawer.
+
+The charts use native buttons and CSS with independent zero-based scales, negative bars and hatched gaps. Keyboard users can select a year with Enter or Space. The table offers an alternative view. For longer histories a year selector moves a nine-year chart window. The full table and timeline remain available.
+
+Run `npm run build` followed by `npm run e2e`. Playwright uses installed Edge on Windows. Elsewhere install Chromium with `npx playwright install chromium`. The tests exercise the local production preview on port 4173 at 320, 390, 768, 1024 and 1374 pixels. Browser tests run separately from the pipeline checks.
