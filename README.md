@@ -1,10 +1,14 @@
 # FileSure Company Story
 
+[Open the live company story](https://filesure-company-story-sn56.vercel.app/) · [View the public repository](https://github.com/aathavan-p/filesure-company-story)
+
 A financial history for a fictional Indian packaging company. Select a year in either chart, the financial table or the timeline to see the corresponding filings. The data quality drawer explains each decision and links to the original input rows.
 
 See the rendered [desktop page](docs/screenshots/desktop.png), [phone layout](docs/screenshots/mobile.png) and [data quality drawer](docs/screenshots/quality.png). The approved [desktop](docs/design/desktop-v2.png) and [mobile](docs/design/mobile-v2.png) mockups are preserved separately.
 
 ## Run locally
+
+Vercel builds the `main` branch using Vite and serves the `dist` directory. Run `npm run test:live` with Playwright installed to check the public page in fresh browser contexts without a Vercel login.
 
 Use Node.js 24 and npm. From the project root, run
 
