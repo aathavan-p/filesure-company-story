@@ -1,18 +1,67 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Check, Link2, FileQuestion, FileWarning, RefreshCw } from 'lucide-react'
+import {
+  Check,
+  Link2,
+  FileQuestion,
+  FileWarning,
+  RefreshCw,
+  ShieldAlert,
+  ShieldCheck,
+  CalendarDays,
+  FileStack,
+  Sparkles,
+  ArrowUpRight,
+  ArrowDownRight,
+  Minus,
+} from 'lucide-react'
 import '@fontsource-variable/inter'
 import dataUrl from './data/filings.json?url&no-inline'
 import { parseFilings } from './domain/processFilings'
-import { date, fy, headlines, money, percent, type Story } from './ui/story'
+import { compactDelta, date, fy, headlines, money, percent, type Story } from './ui/story'
 import { Evidence, type Panel } from './ui/Evidence'
 import { Financials } from './ui/Financials'
 import { Timeline } from './ui/Timeline'
+import { HeroSparkline, MarginRing, StoryHighlights } from './ui/StoryHighlights'
 import './style.css'
 import './mobile.css'
 
-function TopBar({ year }: { year?: number }) {
+function useScrollProgress() {
+  const [progress, setProgress] = useState(0)
+  useEffect(() => {
+    let raf = 0
+    function update() {
+      const el = document.documentElement
+      const max = el.scrollHeight - window.innerHeight
+      setProgress(max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0)
+    }
+    function onScroll() {
+      cancelAnimationFrame(raf)
+      raf = requestAnimationFrame(update)
+    }
+    update()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll, { passive: true })
+    return () => {
+      cancelAnimationFrame(raf)
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+    }
+  }, [])
+  return progress
+}
+
+function TopBar({
+  year,
+  reviewCount,
+  onOpenQuality,
+}: {
+  year?: number
+  reviewCount?: number
+  onOpenQuality?: () => void
+}) {
   const [label, setLabel] = useState('Copy link')
+  const progress = useScrollProgress()
   async function copy() {
     const url = new URL(location.href)
     url.hash = year ? 'fy-' + year : ''
@@ -32,21 +81,60 @@ function TopBar({ year }: { year?: number }) {
           FileSure
         </div>
         <span className="product">Company story</span>
-        <span className="sample">Sample company</span>
-        <button className="copy" onClick={copy} aria-live="polite">
+        <span className="sample">
+          <span className="live-dot" aria-hidden="true" />
+          Sample company
+        </span>
+        {onOpenQuality && reviewCount !== undefined && (
+          <button
+            type="button"
+            className={'health-pill' + (reviewCount > 0 ? ' has-flags' : '')}
+            onClick={onOpenQuality}
+          >
+            {reviewCount > 0 ? (
+              <ShieldAlert size={15} aria-hidden="true" />
+            ) : (
+              <ShieldCheck size={15} aria-hidden="true" />
+            )}
+            <span>
+              {reviewCount > 0 ? `${reviewCount.toLocaleString('en-IN')} to review` : 'Verified'}
+            </span>
+          </button>
+        )}
+        <button
+          className={'copy' + (label === 'Copied' ? ' copied' : '')}
+          onClick={copy}
+          aria-live="polite"
+        >
           {label === 'Copied' ? <Check /> : <Link2 />}
           {label}
         </button>
       </div>
+      <div
+        className="scroll-progress"
+        aria-hidden="true"
+        style={{ transform: `scaleX(${progress})` }}
+      />
     </header>
   )
 }
 
-function Summary({ story, titles }: { story: Story; titles: Map<number, string> }) {
+function Summary({
+  story,
+  titles,
+  selected,
+  select,
+}: {
+  story: Story
+  titles: Map<number, string>
+  selected: number
+  select: (year: number) => void
+}) {
   const latest = story.years.at(-1)!
   const f = latest.financials
   const comparison = story.headlineComparison
   const pct = comparison?.revenueGrowthPct
+  const deltaBadge = compactDelta(pct)
   const metrics = [
     ['Revenue', money(f?.revenue)],
     ['Profit', money(f?.profit)],
@@ -65,7 +153,26 @@ function Summary({ story, titles }: { story: Story; titles: Map<number, string> 
         : titles.get(latest.year)
   return (
     <section className="summary">
-      <div>
+      <div className="summary-glow" aria-hidden="true" />
+      <div className="summary-lead">
+        <div className="summary-eyebrow">
+          <span className="summary-chip">
+            <Sparkles size={13} aria-hidden="true" />
+            Executive snapshot
+          </span>
+          {deltaBadge && pct != null && (
+            <span className={'delta-chip' + (pct < 0 ? ' down' : pct === 0 ? ' flat' : '')}>
+              {pct > 0 ? (
+                <ArrowUpRight size={14} aria-hidden="true" />
+              ) : pct < 0 ? (
+                <ArrowDownRight size={14} aria-hidden="true" />
+              ) : (
+                <Minus size={14} aria-hidden="true" />
+              )}
+              {deltaBadge} revenue
+            </span>
+          )}
+        </div>
         <h2>{headline}</h2>
         {comparison && pct != null ? (
           <p>
@@ -91,14 +198,21 @@ function Summary({ story, titles }: { story: Story; titles: Map<number, string> 
                 : 'No comparable revenue figures available.'}
           </p>
         )}
+        <HeroSparkline years={story.years} selected={selected} select={select} />
       </div>
       <div className="metrics">
-        <strong>FY {latest.label}</strong>
+        <div className="metrics-head">
+          <strong>FY {latest.label}</strong>
+          <span className="metrics-tag">Latest filing year</span>
+        </div>
         <dl className={metrics.some(([, value]) => value.length > 9) ? 'stacked' : ''}>
           {metrics.map(([name, value]) => (
-            <div key={name}>
+            <div key={name} className={'metric-tile' + (name === 'Margin' ? ' has-ring' : '')}>
               <dt>{name}</dt>
-              <dd>{value}</dd>
+              <dd>
+                <span>{value}</span>
+                {name === 'Margin' && <MarginRing pct={f?.marginPct} />}
+              </dd>
             </div>
           ))}
         </dl>
@@ -116,6 +230,8 @@ function Company({ story }: { story: Story }) {
   )
   const [expanded, setExpanded] = useState(true)
   const [panel, show] = useState<Panel | null>(null)
+  const [playing, setPlaying] = useState(false)
+
   useEffect(() => {
     function syncHash() {
       const match = years.find((y) => location.hash === '#fy-' + y.year)
@@ -127,22 +243,75 @@ function Company({ story }: { story: Story }) {
     window.addEventListener('hashchange', syncHash)
     return () => window.removeEventListener('hashchange', syncHash)
   }, [years])
+
+  useEffect(() => {
+    if (!playing || years.length < 2) return
+    const id = window.setInterval(() => {
+      setYear((prev) => {
+        const idx = years.findIndex((y) => y.year === prev)
+        const nextIdx = idx + 1
+        if (nextIdx >= years.length) {
+          setPlaying(false)
+          return prev
+        }
+        const nextYear = years[nextIdx]!.year
+        history.replaceState(null, '', '#fy-' + nextYear)
+        return nextYear
+      })
+      setExpanded(true)
+    }, 1500)
+    return () => window.clearInterval(id)
+  }, [playing, years])
+
   const incorporation = years
     .flatMap((y) => y.filings)
     .find((f) => f.details.kind === 'incorporation')
+  const reviewCount = story.findings.filter((f) => f.status === 'review').length
+  const spanLabel =
+    years.length > 1
+      ? `${years.length.toLocaleString('en-IN')} FYs covered`
+      : years.length === 1
+        ? '1 FY covered'
+        : null
+
   function select(year: number) {
+    setPlaying(false)
     setYear(year)
     setExpanded(true)
     history.replaceState(null, '', '#fy-' + year)
   }
-  const quality = () => show({ kind: 'quality' })
+
+  function togglePlay() {
+    if (years.length < 2) return
+    if (!playing) {
+      const idx = years.findIndex((y) => y.year === selected)
+      if (idx === -1 || idx >= years.length - 1) {
+        const firstYear = years[0]!.year
+        setYear(firstYear)
+        setExpanded(true)
+        history.replaceState(null, '', '#fy-' + firstYear)
+      }
+      setPlaying(true)
+    } else {
+      setPlaying(false)
+    }
+  }
+
+  const quality = () => {
+    setPlaying(false)
+    show({ kind: 'quality' })
+  }
   const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ block: 'start' })
   return (
     <>
-      <TopBar year={selected} />
+      <TopBar
+        year={selected}
+        reviewCount={years.length > 0 ? reviewCount : undefined}
+        onOpenQuality={years.length > 0 ? quality : undefined}
+      />
       <main className="wrap">
         <section className="identity">
-          <div>
+          <div className="identity-copy">
             <h1 className={!fullName && story.company.length > 64 ? 'clamped' : ''}>
               {story.company}
             </h1>
@@ -155,25 +324,33 @@ function Company({ story }: { story: Story }) {
                 {fullName ? 'Shorten name' : 'Show full name'}
               </button>
             )}
-            <p>
+            <p className="identity-meta">
               {incorporation && (
-                <>
-                  Incorporated {date(incorporation.filed)} <span>·</span>{' '}
-                </>
+                <span className="meta-chip">
+                  <CalendarDays size={15} aria-hidden="true" />
+                  Incorporated {date(incorporation.filed)}
+                </span>
               )}
-              {story.uniqueIds.toLocaleString('en-IN')}{' '}
-              {story.findings.some((f) => f.code === 'invalid-row' || f.code === 'id-conflict')
-                ? 'distinct filing IDs'
-                : story.uniqueIds === 1
-                  ? 'unique filing'
-                  : 'unique filings'}
+              <span className="meta-chip">
+                <FileStack size={15} aria-hidden="true" />
+                {story.uniqueIds.toLocaleString('en-IN')}{' '}
+                {story.findings.some((f) => f.code === 'invalid-row' || f.code === 'id-conflict')
+                  ? 'distinct filing IDs'
+                  : story.uniqueIds === 1
+                    ? 'unique filing'
+                    : 'unique filings'}
+              </span>
+              {spanLabel && <span className="meta-chip subtle">{spanLabel}</span>}
             </p>
           </div>
-          <img src="/boxes.png" width="1942" height="809" alt="" />
+          <div className="identity-art" aria-hidden="true">
+            <img src="/boxes.png" width="1942" height="809" alt="" />
+          </div>
         </section>
         {years.length ? (
           <>
-            <Summary story={story} titles={titles} />
+            <Summary story={story} titles={titles} selected={selected} select={select} />
+            <StoryHighlights story={story} select={select} openQuality={quality} />
             <nav aria-label="Company sections">
               <button onClick={() => jump('financials')}>Financials</button>
               <button
@@ -191,7 +368,12 @@ function Company({ story }: { story: Story }) {
                 years={years}
                 selected={selected}
                 select={select}
-                quality={(year) => show({ kind: 'quality', year })}
+                quality={(year) => {
+                  setPlaying(false)
+                  show({ kind: 'quality', year })
+                }}
+                playing={playing}
+                togglePlay={togglePlay}
               />
               <Timeline
                 story={story}
@@ -199,17 +381,24 @@ function Company({ story }: { story: Story }) {
                 selected={selected}
                 expanded={expanded}
                 select={(year) => {
-                  if (year === selected) setExpanded(!expanded)
-                  else select(year)
+                  if (year === selected) {
+                    setPlaying(false)
+                    setExpanded(!expanded)
+                  } else select(year)
                 }}
-                show={show}
+                show={(p) => {
+                  setPlaying(false)
+                  show(p)
+                }}
                 titles={titles}
               />
             </div>
           </>
         ) : (
           <section className="empty" role="status">
-            <FileQuestion size={36} />
+            <span className="state-orb" aria-hidden="true">
+              <FileQuestion size={34} />
+            </span>
             <h2>{story.status === 'empty' ? 'No filings supplied' : 'No usable filings'}</h2>
             <p>
               {story.status === 'empty'
@@ -237,15 +426,28 @@ function Company({ story }: { story: Story }) {
   )
 }
 
+function LoadingSkeleton() {
+  return (
+    <section className="skeleton-shell" role="status" aria-label="Loading company filings…">
+      <div className="skel skel-title" />
+      <div className="skel skel-sub" />
+      <div className="skel skel-hero" />
+      <div className="skel-cols">
+        <div className="skel skel-card" />
+        <div className="skel skel-card" />
+      </div>
+      <span className="sr-only">Loading company filings…</span>
+    </section>
+  )
+}
+
 const root = createRoot(document.getElementById('root')!)
 async function load() {
   root.render(
     <>
       <TopBar />
       <main className="wrap">
-        <section className="empty" role="status">
-          Loading company filings…
-        </section>
+        <LoadingSkeleton />
       </main>
     </>,
   )
@@ -265,12 +467,14 @@ async function load() {
       <>
         <TopBar />
         <main className="wrap">
-          <section className="empty" role="alert">
-            <FileWarning size={36} />
+          <section className="empty error-state" role="alert">
+            <span className="state-orb error" aria-hidden="true">
+              <FileWarning size={34} />
+            </span>
             <h1>Unable to read filings</h1>
             <p>{result.message}</p>
-            <button className="copy" onClick={load}>
-              <RefreshCw />
+            <button className="copy primary-btn" onClick={load}>
+              <RefreshCw size={16} />
               Try again
             </button>
           </section>

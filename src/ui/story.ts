@@ -128,3 +128,72 @@ export const labels: Record<FindingCode, string> = {
   'possible-unit-error': 'Check the reported unit',
   'loan-order': 'Loan dates need review',
 }
+
+export type ChapterKind =
+  | 'unit-review'
+  | 'incorporation'
+  | 'shares'
+  | 'director'
+  | 'loan'
+  | 'profit-milestone'
+  | 'loss'
+  | 'accounts'
+  | 'other'
+
+export function chapterKind(y: StoryYear): ChapterKind {
+  if (y.financials?.unitReview) return 'unit-review'
+  const kinds = y.filings.map((f) => f.details.kind)
+  if (kinds.includes('incorporation')) return 'incorporation'
+  if (kinds.includes('shares')) return 'shares'
+  if (kinds.includes('director')) return 'director'
+  if (kinds.includes('loan')) return 'loan'
+  if (y.financials?.profit != null) {
+    if (y.financials.profit < 0) return 'loss'
+    if (y.financials.profit > 0) return 'profit-milestone'
+  }
+  if (y.financials) return 'accounts'
+  return 'other'
+}
+
+export function compactDelta(pct?: number | null) {
+  if (pct == null || !Number.isFinite(pct)) return null
+  if (pct === 0) return '0.0%'
+  const sign = pct > 0 ? '+' : '−'
+  const abs = Math.abs(pct)
+  if (abs < 0.05) return sign + '<0.1%'
+  if (abs >= 1000) return sign + format(Math.round(abs)) + '%'
+  return (
+    sign +
+    abs.toLocaleString('en-IN', {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    }) +
+    '%'
+  )
+}
+
+export function computeHighlights(story: Story) {
+  const validRev = story.years.filter((y) => y.financials?.revenue != null && !y.financials.unitReview)
+  const peakRev = validRev.reduce<StoryYear | null>(
+    (best, y) => ((y.financials?.revenue ?? -Infinity) > (best?.financials?.revenue ?? -Infinity) ? y : best),
+    null,
+  )
+  const validProfit = story.years.filter(
+    (y) => y.financials?.profit != null && !y.financials.unitReview && y.financials.profit > 0,
+  )
+  const firstProfit = validProfit[0] ?? null
+  const bestProfit = validProfit.reduce<StoryYear | null>(
+    (best, y) => ((y.financials?.profit ?? -Infinity) > (best?.financials?.profit ?? -Infinity) ? y : best),
+    null,
+  )
+  const totalRaised = story.years.reduce((sum, y) => {
+    for (const f of y.filings) {
+      if (f.details.kind === 'shares') sum += f.details.raised
+    }
+    return sum
+  }, 0)
+  const raisedYear = story.years.find((y) => y.filings.some((f) => f.details.kind === 'shares')) ?? null
+  const reviewCount = story.findings.filter((f) => f.status === 'review').length
+  const explainedCount = story.findings.filter((f) => f.status === 'explained').length
+  return { peakRev, firstProfit, bestProfit, totalRaised, raisedYear, reviewCount, explainedCount }
+}

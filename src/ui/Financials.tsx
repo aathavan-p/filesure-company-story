@@ -1,6 +1,15 @@
-import { useState } from 'react'
-import { ArrowUpRight, TriangleAlert } from 'lucide-react'
-import { exact, lakhs, money, percent, type Selection } from './story'
+import { useState, type CSSProperties } from 'react'
+import {
+  ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
+  Pause,
+  Play,
+  TriangleAlert,
+  TrendingDown,
+  TrendingUp,
+} from 'lucide-react'
+import { compactDelta, exact, lakhs, money, percent, type Selection } from './story'
 import type { StoryYear } from '../domain/types'
 
 type Metric = 'revenue' | 'profit'
@@ -17,6 +26,7 @@ function scale(values: number[]) {
   const position = (v: number) => (100 * (v / step - min)) / (max - min)
   return { ticks, position }
 }
+
 export function Warning() {
   return (
     <TriangleAlert
@@ -29,7 +39,18 @@ export function Warning() {
   )
 }
 
-function Plot({ years, metric, selected, select }: { metric: Metric } & Selection) {
+function Plot({
+  years,
+  metric,
+  selected,
+  select,
+  hovered,
+  setHovered,
+}: {
+  metric: Metric
+  hovered: number | null
+  setHovered: (year: number | null) => void
+} & Selection) {
   const values = years.map((y) => (y.financials?.[metric] ?? 0) / 100000)
   const { ticks, position } = scale(values)
   const zero = position(0)
@@ -41,9 +62,24 @@ function Plot({ years, metric, selected, select }: { metric: Metric } & Selectio
         <p>No usable {metric} figures for these years.</p>
       </div>
     )
+  const activeYear = years.find((y) => y.year === (hovered ?? selected))
+  const activeVal = activeYear?.financials?.[metric]
   return (
-    <div className={'plot ' + metric}>
-      <h3>{title} (₹ lakh)</h3>
+    <div
+      className={'plot ' + metric}
+      onMouseLeave={() => setHovered(null)}
+    >
+      <div className="plot-head">
+        <h3>{title} (₹ lakh)</h3>
+        {activeYear && (
+          <span className="plot-readout" aria-hidden="true">
+            FY {activeYear.label}:{' '}
+            <strong className={(activeVal ?? 0) < 0 ? 'negative' : ''}>
+              {activeVal == null ? 'N/A' : money(activeVal)}
+            </strong>
+          </span>
+        )}
+      </div>
       <div className="bars" role="group" aria-label={title + ' by financial year'}>
         {ticks.map((t) => (
           <div
@@ -65,6 +101,7 @@ function Plot({ years, metric, selected, select }: { metric: Metric } & Selectio
           const missing = raw == null
           const flag = y.financials?.unitReview
           const active = selected === y.year
+          const isHovered = hovered === y.year
           const top = position(Math.max(0, value))
           const bottom = position(Math.min(0, value))
           const tooltip = missing
@@ -78,9 +115,12 @@ function Plot({ years, metric, selected, select }: { metric: Metric } & Selectio
             <button
               key={y.year}
               type="button"
-              className="column"
+              className={'column' + (isHovered ? ' synced-hover' : '')}
               aria-pressed={active}
               onClick={() => select(y.year)}
+              onMouseEnter={() => setHovered(y.year)}
+              onFocus={() => setHovered(y.year)}
+              onBlur={() => setHovered(null)}
               aria-label={
                 'FY ' +
                 y.label +
@@ -115,7 +155,7 @@ function Plot({ years, metric, selected, select }: { metric: Metric } & Selectio
               )}
               <span
                 className="callout"
-                style={{ bottom: 'calc(' + top + '% + ' + (flag ? 32 : 10) + 'px)' }}
+                style={{ bottom: 'calc(' + top + '% + ' + (flag ? 34 : 11) + 'px)' }}
               >
                 {tag}
               </span>
@@ -129,6 +169,10 @@ function Plot({ years, metric, selected, select }: { metric: Metric } & Selectio
 }
 
 function Table({ years, selected, select }: Selection) {
+  const maxAbsMargin = Math.max(
+    ...years.map((y) => Math.abs(y.financials?.marginPct ?? 0)),
+    1,
+  )
   return (
     <div className="tablebox" role="region" aria-label="Scrollable financial history" tabIndex={0}>
       <table aria-label="Financial figures by year">
@@ -141,25 +185,43 @@ function Table({ years, selected, select }: Selection) {
           </tr>
         </thead>
         <tbody>
-          {[...years].reverse().map((y) => (
-            <tr
-              key={y.year}
-              className={selected === y.year ? 'chosen' : ''}
-              onClick={() => select(y.year)}
-            >
-              <th scope="row">
-                <button aria-pressed={selected === y.year}>
-                  {y.label}
-                  {y.financials?.unitReview && <Warning />}
-                </button>
-              </th>
-              <td>{lakhs(y.financials?.revenue)}</td>
-              <td className={(y.financials?.profit ?? 0) < 0 ? 'negative' : ''}>
-                {lakhs(y.financials?.profit)}
-              </td>
-              <td>{percent(y.financials?.marginPct)}</td>
-            </tr>
-          ))}
+          {[...years].reverse().map((y) => {
+            const margin = y.financials?.marginPct
+            const barWidth =
+              margin != null && Number.isFinite(margin)
+                ? Math.min(100, (Math.abs(margin) / maxAbsMargin) * 85)
+                : 0
+            return (
+              <tr
+                key={y.year}
+                className={selected === y.year ? 'chosen' : ''}
+                onClick={() => select(y.year)}
+              >
+                <th scope="row">
+                  <button aria-pressed={selected === y.year}>
+                    {y.label}
+                    {y.financials?.unitReview && <Warning />}
+                  </button>
+                </th>
+                <td>{lakhs(y.financials?.revenue)}</td>
+                <td className={(y.financials?.profit ?? 0) < 0 ? 'negative' : 'positive-num'}>
+                  {lakhs(y.financials?.profit)}
+                </td>
+                <td
+                  className={
+                    margin == null
+                      ? ''
+                      : margin < 0
+                        ? 'margin-cell neg'
+                        : 'margin-cell pos'
+                  }
+                  style={{ '--margin-w': barWidth + '%' } as CSSProperties}
+                >
+                  {percent(margin)}
+                </td>
+              </tr>
+            )
+          })}
         </tbody>
       </table>
     </div>
@@ -176,20 +238,38 @@ function unitNote(y: StoryYear) {
   )
 }
 
-export function Financials(props: Selection & { quality: (year?: number) => void }) {
+export function Financials(
+  props: Selection & {
+    quality: (year?: number) => void
+    playing: boolean
+    togglePlay: () => void
+  },
+) {
   const [chart, setChart] = useState(true)
-  const { years, selected, quality } = props
+  const [hovered, setHovered] = useState<number | null>(null)
+  const { years, selected, select, quality, playing, togglePlay } = props
   const flagged = years.filter((y) => y.financials?.unitReview)
   const issue = flagged.find((y) => y.year === selected) ?? flagged[0]
   const gaps = years.filter((y) => y.financials?.revenue == null || y.financials.profit == null)
-  const index = years.findIndex((y) => y.year === selected)
+  const index = Math.max(
+    0,
+    years.findIndex((y) => y.year === selected),
+  )
   const start = Math.max(0, Math.min(index - 4, years.length - 9))
   const shown = years.slice(start, start + 9)
+  const current = years[index]
+  const revYoY = compactDelta(current?.yoy?.revenueGrowthPct)
+  const canStepPrev = index > 0
+  const canStepNext = index < years.length - 1
+
   return (
-    <section id="financials">
+    <section id="financials" className="surface-card">
       <div className="section-head">
-        <h2>Financial performance</h2>
-        <div className="switch">
+        <div>
+          <span className="section-eyebrow">Performance</span>
+          <h2>Financial performance</h2>
+        </div>
+        <div className="switch" role="group" aria-label="View mode">
           {['Chart', 'Table'].map((label, i) => (
             <button
               key={label}
@@ -201,6 +281,76 @@ export function Financials(props: Selection & { quality: (year?: number) => void
           ))}
         </div>
       </div>
+
+      {years.length > 1 && current && (
+        <div className="focus-strip" aria-label="Selected year controls">
+          <div className="focus-year">
+            <span className="focus-dot" aria-hidden="true" />
+            <strong>FY {current.label}</strong>
+            {revYoY && current.yoy?.revenueGrowthPct != null && (
+              <span
+                className={
+                  'yoy-pill' +
+                  (current.yoy.revenueGrowthPct < 0
+                    ? ' neg'
+                    : current.yoy.revenueGrowthPct === 0
+                      ? ' flat'
+                      : '')
+                }
+              >
+                {current.yoy.revenueGrowthPct > 0 ? (
+                  <TrendingUp size={13} aria-hidden="true" />
+                ) : current.yoy.revenueGrowthPct < 0 ? (
+                  <TrendingDown size={13} aria-hidden="true" />
+                ) : null}
+                {revYoY} YoY
+              </span>
+            )}
+            {current.financials?.unitReview && (
+              <span className="yoy-pill warn-pill">Check unit</span>
+            )}
+          </div>
+          <div className="playback-controls">
+            <button
+              type="button"
+              className="step-btn"
+              disabled={!canStepPrev}
+              onClick={() => canStepPrev && select(years[index - 1]!.year)}
+              aria-label="Previous financial year"
+            >
+              <ChevronLeft size={16} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className={'play-btn' + (playing ? ' is-playing' : '')}
+              onClick={togglePlay}
+              aria-pressed={playing}
+            >
+              {playing ? (
+                <>
+                  <Pause size={14} aria-hidden="true" />
+                  Pause
+                </>
+              ) : (
+                <>
+                  <Play size={14} aria-hidden="true" />
+                  Play story
+                </>
+              )}
+            </button>
+            <button
+              type="button"
+              className="step-btn"
+              disabled={!canStepNext}
+              onClick={() => canStepNext && select(years[index + 1]!.year)}
+              aria-label="Next financial year"
+            >
+              <ChevronRight size={16} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
+
       {chart && years.length > 9 && (
         <label className="year-picker">
           Show year{' '}
@@ -215,8 +365,20 @@ export function Financials(props: Selection & { quality: (year?: number) => void
       )}
       {chart ? (
         <>
-          <Plot {...props} years={shown} metric="revenue" />
-          <Plot {...props} years={shown} metric="profit" />
+          <Plot
+            {...props}
+            years={shown}
+            metric="revenue"
+            hovered={hovered}
+            setHovered={setHovered}
+          />
+          <Plot
+            {...props}
+            years={shown}
+            metric="profit"
+            hovered={hovered}
+            setHovered={setHovered}
+          />
         </>
       ) : (
         <Table {...props} />
@@ -241,7 +403,7 @@ export function Financials(props: Selection & { quality: (year?: number) => void
           </span>
         )}
       </div>
-      <div className={'notice' + (issue ? ' amber' : '')}>
+      <div className={'notice' + (issue ? ' amber' : ' calm')}>
         {issue && (
           <>
             <Warning />
